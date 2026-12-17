@@ -1,8 +1,8 @@
 ## Interface: 11200
 ## Title: Argentis |cffF58CBAPaladin|r
-## Notes: Ret/Prot/Holy Combat & Healing Rotation Module
+## Notes: Ret/Prot/Holy Combat & Healing Rotation Module for WoW:Forever
 ## Author: ThePeregris
-## Version: 1.0
+## Version: 2.0
 ## SavedVariables: ArgentisPalDB
 ## Dependencies: ArgentisCore
 ## DefaultState: enable

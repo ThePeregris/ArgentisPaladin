@@ -1,8 +1,8 @@
 -- [[ Argentis |cffF58CBAPaladin|r ]]
 -- Author:  ThePeregris
--- Version: 1.0 (Ret/Prot portados do BadAzsPaladin + Holy criado do zero)
--- Target:  Turtle WoW (1.12 / LUA 5.0)
--- Requires: Argentis Core v1.11+
+-- Version: 2.0 (WoW:Forever - Reescrita: 1 aba Geral + 3 abas Shortcut)
+-- Target:  WoW:Forever (1.12 / LUA 5.0)
+-- Requires: Argentis Core v2.0+
 
 Argentis = Argentis or {}
 Argentis.Paladin = {}
@@ -77,8 +77,6 @@ local function Paladin_Cast(spellName)
     CastSpellByName(spellName)
 end
 
--- Cura/buff numa unidade específica sem trocar seu alvo real de combate.
--- Padrão vanilla: cast sem alvo, depois SpellTargetUnit resolve o pending.
 local function Paladin_CastOnUnit(spellName, unit)
     CastSpellByName(spellName)
     SpellTargetUnit(unit)
@@ -103,8 +101,6 @@ local function Paladin_TargetHasOpenerDebuff()
     return Core.HasDebuff("target", texture)
 end
 
--- ALT: buffa mouseover (se existir) ou você mesmo. CTRL+ALT = Greater
--- Blessing. Não altera seu alvo real (usa SpellTargetUnit).
 local function Paladin_SmartBuff()
     local db = ArgentisPalDB
     local spell = db.Blessing
@@ -123,7 +119,7 @@ local function Paladin_SmartBuff()
 end
 
 -- ==========================================
--- [3] RETRIBUTION
+-- [3] RETRIBUTION (Shortcut 1)
 -- ==========================================
 function Paladin.Ret()
     local db = ArgentisPalDB
@@ -162,7 +158,7 @@ function Paladin.Ret()
 end
 
 -- ==========================================
--- [4] PROTECTION
+-- [4] PROTECTION (Shortcut 2)
 -- ==========================================
 function Paladin.Prot()
     local db = ArgentisPalDB
@@ -191,9 +187,8 @@ function Paladin.Prot()
 end
 
 -- ==========================================
--- [5] HOLY (cura — desenho novo, não existia no BadAzsPaladin)
+-- [5] HOLY (Shortcut 3)
 -- ==========================================
--- Prioridade de alvo: mouseover amigo vivo > target amigo vivo > você.
 local function Paladin_GetHealUnit()
     if UnitExists("mouseover") and UnitIsFriend("player", "mouseover") and not UnitIsDead("mouseover") then
         return "mouseover"
@@ -232,8 +227,6 @@ function Paladin.Holy()
         return
     end
 
-    -- Cleanse: vanilla remove só Poison e Disease (Magic/Curse são de
-    -- outras classes).
     if Core.Ready("Cleanse") then
         if Core.HasDebuffOfType(healUnit, "Poison") or Core.HasDebuffOfType(healUnit, "Disease") then
             Paladin_CastOnUnit("Cleanse", healUnit)
@@ -248,6 +241,8 @@ SLASH_AGPALH1 = "/agpal3"; SlashCmdList["AGPALH"] = Paladin.Holy
 -- ==========================================
 -- [6] PAINEL DE CONFIGURAÇÃO ("/ag paladin")
 -- ==========================================
+-- Estrutura: 1 aba Geral + 3 abas Shortcut (Ret, Prot, Holy)
+
 local function BuildGeneralTab(content, db)
     UI.CreateToggle(content, "ArgentisPaladin_EnabledCheck", "Módulo Ativo", 4, -4,
         function() return db.Enabled end,
@@ -263,14 +258,15 @@ local function BuildGeneralTab(content, db)
     info:SetWidth(380)
     info:SetJustifyH("LEFT")
     info:SetText(
-        "|cffffcc00Ret (Atalho 1)|r\nComando (macro): |cffffffff/agpal1|r\n\n" ..
-        "|cffffcc00Prot (Atalho 2)|r\nComando (macro): |cffffffff/agpal2|r\n\n" ..
-        "|cffffcc00Holy (Atalho 3)|r\nComando (macro): |cffffffff/agpal3|r\n\n" ..
+        "|cffffcc00Shortcut 1 - Ret|r\nComando (macro): |cffffffff/agpal1|r\n\n" ..
+        "|cffffcc00Shortcut 2 - Prot|r\nComando (macro): |cffffffff/agpal2|r\n\n" ..
+        "|cffffcc00Shortcut 3 - Holy|r\nComando (macro): |cffffffff/agpal3|r\n\n" ..
         "ALT = Smart Buff (mouseover > você). CTRL+ALT = Greater Blessing."
     )
 end
 
-local function BuildRetTab(content, db)
+local function BuildShortcut1Tab(content, db)
+    -- Shortcut 1: Retribution
     UI.CreateToggle(content, "ArgentisPaladin_RetEnabledCheck", "Ativo", 4, -4,
         function() return db.Ret.Enabled end,
         function(v) db.Ret.Enabled = v end)
@@ -290,14 +286,16 @@ local function BuildRetTab(content, db)
     rotation:SetWidth(380)
     rotation:SetJustifyH("LEFT")
     rotation:SetText(
-        "|cffffcc00Prioridade da Rotação|r\n" ..
+        "|cffffcc00Prioridade da Rotação (Ret)|r\n" ..
         "Sanctity Aura > Hammer of Wrath (<20% HP alvo) > Crusader Strike > " ..
         "Exorcism (Undead/Demon) > Seal de Abertura (até debuff aplicado) > " ..
-        "Judgement > Seal Principal > Holy Strike (dump de mana)."
+        "Judgement > Seal Principal > Holy Strike (dump de mana).\n\n" ..
+        "ALT = Smart Buff."
     )
 end
 
-local function BuildProtTab(content, db)
+local function BuildShortcut2Tab(content, db)
+    -- Shortcut 2: Protection
     UI.CreateToggle(content, "ArgentisPaladin_ProtEnabledCheck", "Ativo", 4, -4,
         function() return db.Prot.Enabled end,
         function(v) db.Prot.Enabled = v end)
@@ -313,13 +311,15 @@ local function BuildProtTab(content, db)
     rotation:SetWidth(380)
     rotation:SetJustifyH("LEFT")
     rotation:SetText(
-        "|cffffcc00Prioridade da Rotação|r\n" ..
+        "|cffffcc00Prioridade da Rotação (Prot)|r\n" ..
         "Righteous Fury > Holy Shield > Crusader Strike > Consecration " ..
-        "(Mana% acima do slider) > Judgement > Seal de Tank (Righteousness/Wisdom)."
+        "(Mana% acima do slider) > Judgement > Seal de Tank (Righteousness/Wisdom).\n\n" ..
+        "ALT = Smart Buff."
     )
 end
 
-local function BuildHolyTab(content, db)
+local function BuildShortcut3Tab(content, db)
+    -- Shortcut 3: Holy
     UI.CreateToggle(content, "ArgentisPaladin_HolyEnabledCheck", "Ativo", 4, -4,
         function() return db.Holy.Enabled end,
         function(v) db.Holy.Enabled = v end)
@@ -347,10 +347,11 @@ local function BuildHolyTab(content, db)
     rotation:SetWidth(380)
     rotation:SetJustifyH("LEFT")
     rotation:SetText(
-        "|cffffcc00Prioridade da Cura|r\n" ..
+        "|cffffcc00Prioridade da Cura (Holy)|r\n" ..
         "Lay on Hands (emergência) > Holy Light (cura grande) > Flash of " ..
         "Light (topar vida) > Cleanse (Poison/Disease).\n\n" ..
-        "Não ataca automaticamente — spec de cura pura."
+        "Não ataca automaticamente — spec de cura pura.\n" ..
+        "ALT = Smart Buff."
     )
 end
 
@@ -358,10 +359,10 @@ local paladinPanel = nil
 local function TogglePaladinPanel()
     if not paladinPanel then
         paladinPanel = UI.CreatePanel("Argentis Paladin", ArgentisPalDB, {
-            { title = "Geral", build = BuildGeneralTab },
-            { title = "Ret",   build = BuildRetTab },
-            { title = "Prot",  build = BuildProtTab },
-            { title = "Holy",  build = BuildHolyTab }
+            { title = "Geral",      build = BuildGeneralTab },
+            { title = "Shortcut 1", build = BuildShortcut1Tab },
+            { title = "Shortcut 2", build = BuildShortcut2Tab },
+            { title = "Shortcut 3", build = BuildShortcut3Tab }
         })
     end
     UI.TogglePanel(paladinPanel)
@@ -389,7 +390,7 @@ loadFrame:SetScript("OnEvent", function()
         Core.RegisterPanelCommand("paladin", TogglePaladinPanel)
         Core.RegisterModuleCommand("ArgentisPaladin", "/ag paladin")
 
-        DEFAULT_CHAT_FRAME:AddMessage("|cffF58CBA[Argentis Paladin]|r v1.0 Loaded.")
+        DEFAULT_CHAT_FRAME:AddMessage("|cffF58CBA[Argentis Paladin]|r v2.0 Loaded.")
         DEFAULT_CHAT_FRAME:AddMessage("|cffF58CBA[Argentis Paladin]|r Configuração: |cffffffff/ag paladin|r")
     end
 
